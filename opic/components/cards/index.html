@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: transparent; --fg: #262730; --card: #f0f2f6; --accent: #ff4b4b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2px; background: var(--bg); color: var(--fg);
+         font: 17px/1.3 "Source Sans Pro", "Malgun Gothic", sans-serif; }
+  .zone { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px;
+          padding: 8px; border-radius: 10px; margin-bottom: 8px; min-height: 64px; }
+  #answer { border: 2px dashed var(--accent); }
+  #pool { border: 1px solid rgba(128,128,128,.5); }
+  .label { font-size: 14px; margin: 4px 2px; opacity: .8; }
+  .card { min-width: 44px; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--fg);
+          background: var(--card); border: 1px solid rgba(128,128,128,.7); border-radius: 8px;
+          cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+          -webkit-touch-callout: none; }
+  .card:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .card.source { opacity: .3; }
+  .ghost { position: fixed; z-index: 10; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+  .marker { width: 4px; min-height: 44px; border-radius: 2px; background: var(--accent); }
+  .actions { display: flex; gap: 8px; }
+  .actions button { flex: 1; min-height: 48px; font: inherit; border-radius: 8px; cursor: pointer;
+          border: 1px solid rgba(128,128,128,.7); background: var(--card); color: var(--fg); }
+  .actions .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .actions button:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<div class="label">내 문장</div>
+<div id="answer" class="zone" aria-label="내 문장"></div>
+<div class="label">카드</div>
+<div id="pool" class="zone" aria-label="카드"></div>
+<div class="actions">
+  <button type="button" id="reset">다시 놓기</button>
+  <button type="button" id="check" class="primary" disabled>정답 확인</button>
+</div>
+<script>
+(() => {
+  const THRESHOLD = 6;
+  const answer = document.getElementById("answer");
+  const pool = document.getElementById("pool");
+  const check = document.getElementById("check");
+  const marker = document.createElement("div");
+  marker.className = "marker";
+  let questionId = null;
+  let cards = [];
+  let drag = null;
+
+  const send = (type, data) =>
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+
+  const resize = () =>
+    send("streamlit:setFrameHeight", { height: Math.ceil(document.body.getBoundingClientRect().height) + 4 });
+
+  function changed() {
+    check.disabled = !answer.querySelector(".card");
+    resize();
+  }
+
+  // The pool keeps the original card order, so a returned card goes back to its place.
+  function toPool(card) {
+    const next = [...pool.children].find(c => Number(c.dataset.index) > Number(card.dataset.index));
+    pool.insertBefore(card, next || null);
+  }
+
+  function toggle(card) {
+    if (card.parentElement === pool) answer.appendChild(card);
+    else toPool(card);
+    card.focus({ preventScroll: true });
+    changed();
+  }
+
+  function reset() {
+    cancelDrag();
+    cards.forEach(card => pool.appendChild(card));
+    changed();
+  }
+
+  function build(texts) {
+    cancelDrag();
+    answer.textContent = "";
+    pool.textContent = "";
+    cards = texts.map((text, index) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.textContent = text;
+      card.dataset.index = index;
+      card.addEventListener("pointerdown", down);
+      card.addEventListener("pointermove", move);
+      card.addEventListener("pointerup", up);
+      card.addEventListener("pointercancel", cancelDrag);
+      // detail 0 = keyboard (Enter/Space); pointer taps are handled in pointerup.
+      card.addEventListener("click", event => { if (event.detail === 0) toggle(card); });
+      pool.appendChild(card);
+      return card;
+    });
+    changed();
+  }
+
+  function down(event) {
+    if (drag || event.button !== 0) return;
+    const card = event.currentTarget;
+    const box = card.getBoundingClientRect();
+    drag = { card, id: event.pointerId, x: event.clientX, y: event.clientY,
+             dx: event.clientX - box.left, dy: event.clientY - box.top, ghost: null, zone: null };
+    card.setPointerCapture(event.pointerId);
+  }
+
+  function zoneAt(x, y) {
+    return [answer, pool].find(zone => {
+      const box = zone.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top - 12 && y <= box.bottom + 12;
+    }) || null;
+  }
+
+  function place(zone, x, y) {
+    marker.remove();
+    drag.zone = zone;
+    if (!zone) return;
+    if (zone === pool) return;
+    const before = [...answer.querySelectorAll(".card")].filter(c => c !== drag.card).find(c => {
+      const box = c.getBoundingClientRect();
+      return y < box.top || (y <= box.bottom && x < box.left + box.width / 2);
+    });
+    answer.insertBefore(marker, before || null);
+  }
+
+  function move(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.ghost) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < THRESHOLD) return;
+      drag.ghost = drag.card.cloneNode(true);
+      drag.ghost.classList.add("ghost");
+      document.body.appendChild(drag.ghost);
+      drag.card.classList.add("source");
+    }
+    drag.ghost.style.left = (event.clientX - drag.dx) + "px";
+    drag.ghost.style.top = (event.clientY - drag.dy) + "px";
+    place(zoneAt(event.clientX, event.clientY), event.clientX, event.clientY);
+  }
+
+  function finish() {
+    if (!drag) return;
+    drag.card.classList.remove("source");
+    if (drag.ghost) drag.ghost.remove();
+    marker.remove();
+    drag = null;
+    changed();
+  }
+
+  function cancelDrag() { finish(); }
+
+  function up(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { card, ghost, zone } = drag;
+    if (!ghost) {
+      finish();
+      toggle(card);
+      return;
+    }
+    if (zone === answer) answer.insertBefore(card, marker);
+    else if (zone === pool) toPool(card);
+    finish();
+  }
+
+  document.getElementById("reset").addEventListener("click", reset);
+  check.addEventListener("click", () => {
+    const order = [...answer.querySelectorAll(".card")].map(c => Number(c.dataset.index));
+    check.disabled = true;
+    send("streamlit:setComponentValue", {
+      value: { order, nonce: Date.now() + "-" + Math.random().toString(36).slice(2) },
+      dataType: "json"
+    });
+    // Re-enable in case the server could not save and the question stays open.
+    setTimeout(changed, 3000);
+  });
+
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent || !event.data || event.data.type !== "streamlit:render") return;
+    const { args, theme } = event.data;
+    if (theme) {
+      const style = document.documentElement.style;
+      style.setProperty("--bg", theme.backgroundColor);
+      style.setProperty("--fg", theme.textColor);
+      style.setProperty("--card", theme.secondaryBackgroundColor);
+      style.setProperty("--accent", theme.primaryColor);
+    }
+    if (args.qid !== questionId) {
+      questionId = args.qid;
+      build(args.cards);
+    }
+    resize();
+  });
+
+  new ResizeObserver(resize).observe(document.body);
+  send("streamlit:componentReady", { apiVersion: 1 });
+})();
+</script>
+</body>
+</html>

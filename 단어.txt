@@ -1,0 +1,57 @@
+neighborhood : 동네
+messy : 지저분한
+layout : 구조, 배치
+typical : 평범한
+originally : 원래는
+plot : 줄거리
+emotional : 감정적인
+unexpected : 예상 못한
+touching : 감동적인
+scene : 장면
+trailer : 예고편
+genre : 장르
+classic : 고전의
+personally : 개인적으로
+Well-made : 잘 만들어진
+theme : 주제
+serious : 진지한
+nostalgic : 향수를 불러일으키는
+nowadays : 요즘은
+lesson : 교훈
+view : 경치
+relaxing : 편안한
+croweded : 붐비는
+recently : 최근에
+trail : 산책로
+facility : 시설
+broken : 고장난
+equipment : 장비
+available : 사용 가능한
+quickly : 빠르게
+receipt : 영수증
+deal : 특가
+popular : 인기있는
+used : 중고의
+stock : 재고
+clearly : 분명히
+difference : 차이
+employee : 직원
+wrong : 잘못된
+available : 사용가능한
+material : 재료, 물질
+reusable : 재사용 가능한
+separate : 분리된
+properly : 제대로
+mixed : 섞인
+environment : 환경
+pollution : 오염
+effective : 효과적인
+responsibly : 책임감 있게
+resource : 자원
+vibe : 분위기
+frendly : 친절한
+bitter : 쓴
+alone : 혼자
+regular : 단골의
+
+
