@@ -25,15 +25,17 @@ python -m venv .venv
 3. 접속이 안 되면 Windows 방화벽에서 Python의 "개인 네트워크" 접근을 허용해 주세요.
 
 같은 Wi-Fi에 있는 사람은 누구나 접속할 수 있으니, 공용 Wi-Fi에서는 쓰지 마세요.
+비밀번호를 걸고 싶으면 `.streamlit/secrets.toml`에 `[app]`의 `password`를 넣으세요.
 화면은 기기에 맞춰 자동으로 바뀌고, "화면 모드"에서 직접 고를 수도 있어요.
 
 ## GitHub와 Streamlit Community Cloud에 배포하기
 
 PC가 꺼져 있어도 폰에서 쓸 수 있어요.
 
-### 1. 비공개 저장소 만들기
+### 1. 저장소 만들기
 
-GitHub에서 **Private** 저장소를 만들고 이 폴더의 파일을 `main` 브랜치에 올려요.
+GitHub에서 저장소를 만들고 이 폴더의 파일을 `main` 브랜치에 올려요. 공개(Public)든 비공개(Private)든 괜찮아요.
+**공개 저장소라면 `data` 브랜치의 단어와 학습 기록은 앱이 잠겨 있어도 누구나 GitHub에서 읽을 수 있어요.**
 `.streamlit/secrets.toml`과 `.venv`는 올리지 않아요(`.gitignore`에 들어 있어요).
 `data` 폴더의 CSV는 처음 데이터로 함께 올려 주세요.
 
@@ -56,13 +58,25 @@ GitHub → Settings → Developer settings → Personal access tokens → **Fine
 3. Advanced settings의 **Secrets**에 아래 내용을 넣어요.
 
 ```toml
+[app]
+password = "길고 다른 곳에서 쓰지 않는 비밀번호"
+
 [github]
 token = "github_pat_..."
 repo = "내아이디/저장소이름"
 branch = "data"
 ```
 
-4. 배포한 뒤 앱의 공유 설정이 비공개(본인만)인지 확인해 주세요.
+4. 배포한 뒤 앱 주소로 접속해 비밀번호 화면이 나오는지 확인해 주세요.
+
+### 비밀번호
+
+공개 앱은 주소를 누구나 찾을 수 있으니, **길고 다른 곳에서 쓰지 않는 비밀번호**를 쓰세요.
+GitHub 모드인데 비밀번호가 없으면 앱은 잠긴 채로 안내만 보여 줘요.
+"이 기기에서 로그인 유지"를 켜면 30일 동안 다시 묻지 않아요. 함께 쓰는 기기에서는 끄세요.
+
+비밀번호를 바꾸려면 Streamlit Cloud의 앱 설정 → **Secrets**에서 `password`를 고치고 저장하세요.
+(PC에서 쓰는 `.streamlit/secrets.toml`도 같이 고치면 돼요.) 바꾸면 모든 기기에서 다시 로그인해야 해요.
 
 ### 데이터는 어디에 저장되나요
 
@@ -72,7 +86,7 @@ GitHub 모드에서는 저장할 때마다 저장소의 **`data` 브랜치**에 
 
 ### PC에서도 같은 데이터 쓰기 (권장)
 
-PC에도 `.streamlit/secrets.toml.example`을 복사해 `.streamlit/secrets.toml`을 만들고 같은 값을 넣으세요.
+PC에도 `.streamlit/secrets.toml.example`을 복사해 `.streamlit/secrets.toml`을 만들고 같은 값을 넣으세요(`[app]` 비밀번호도 필요해요).
 그러면 PC와 클라우드가 같은 `data` 브랜치를 쓰게 되어 내용이 맞춰져요.
 (다른 기기에서 바꾼 내용은 화면을 새로고침하고 1분 안팎 뒤에 다음 동작에서 보여요.)
 

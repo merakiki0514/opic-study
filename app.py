@@ -1,7 +1,7 @@
 """OPIc 단어·숙어 학습 앱: 기기 판별과 메뉴."""
 import streamlit as st
 
-from opic import ui
+from opic import auth, ui
 
 mobile = ui.setup_device() == "mobile"
 st.set_page_config(page_title="OPIc 학습", page_icon="📚",
@@ -15,7 +15,11 @@ pages = [
     st.Page("views/add.py", title="추가"),
     st.Page("views/manage.py", title="관리"),
 ]
-page = st.navigation(pages, position="hidden" if mobile else "sidebar")
+# Navigation is declared even when locked, so a link to a page is not "not found".
+# Only page.run() below executes a page.
+locked = not auth.allowed()
+page = st.navigation(pages, position="hidden" if mobile or locked else "sidebar")
+auth.require_login()
 
 storage = ui.get_storage()
 if "refreshed" not in st.session_state:
